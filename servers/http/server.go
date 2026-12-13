@@ -34,8 +34,6 @@ func NewHttpServer(qm *queuemanager.Manager, port int, addr string) *HttpServer 
 func (hs *HttpServer) Start(ctx context.Context) error {
 	errCh := make(chan error, 1)
 	go func() {
-		log.Println("Server is running...")
-
 		if err := hs.srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			errCh <- err
 		}

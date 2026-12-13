@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	nethttp "net/http"
 	"net/http/httptest"
+	"sort"
 	"testing"
+	"time"
 
 	queuemanager "github.com/AhmedAshraf780/jober/queue_manager"
 	"github.com/AhmedAshraf780/jober/types"
@@ -25,11 +27,19 @@ func addTestJobs(t *testing.T, hs *HttpServer) {
 	for _, job := range []types.Job{
 		{Job_Id: "pending-1", Status: types.JobStatusPending},
 		{Job_Id: "pending-2", Status: types.JobStatusPending},
-		{Job_Id: "running-1", Status: types.JobStatusRunning},
+		// A separate queue lets us promote this one to running below without
+		// touching the pending jobs.
+		{Job_Id: "running-1", Status: types.JobStatusPending, Queue: "running_queue"},
 	} {
 		if err := hs.qm.AddJob(job); err != nil {
 			t.Fatalf("AddJob(%s): %v", job.Job_Id, err)
 		}
+	}
+
+	// AddJob only accepts initially-pending jobs, so drive running-1 through the
+	// real dispatch transition instead of seeding it as running.
+	if _, _, err := hs.qm.GetNextEntryForWorker("test-worker", []string{"running_queue"}, time.Minute); err != nil {
+		t.Fatalf("dispatch running-1: %v", err)
 	}
 }
 
@@ -78,6 +88,7 @@ func TestGetJobsByStatus(t *testing.T) {
 		t.Fatalf("status = %d, want %d", rec.Code, nethttp.StatusOK)
 	}
 	ids := jobIDs(t, rec)
+	sort.Strings(ids)
 	if len(ids) != 2 || ids[0] != "pending-1" || ids[1] != "pending-2" {
 		t.Fatalf("pending jobs = %v, want [pending-1 pending-2]", ids)
 	}

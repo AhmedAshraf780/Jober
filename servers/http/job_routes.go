@@ -108,7 +108,7 @@ func (hs *HttpServer) getJobById(w http.ResponseWriter, r *http.Request) {
 // client wants to GET all jobs with a specific status {pending,running,completed,failed}
 func (hs *HttpServer) getJobByStatus(w http.ResponseWriter, status string) {
 	switch types.JobStatus(status) {
-	case types.JobStatusPending, types.JobStatusRunning, types.JobStatusCompleted, types.JobStatusFailed:
+	case types.JobStatusPending, types.JobStatusRunning, types.JobStatusCompleted, types.JobStatusDead:
 	default:
 		http.Error(w, "invalid status: expected pending, running, completed, or failed", http.StatusBadRequest)
 		return

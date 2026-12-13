@@ -2,60 +2,85 @@ syntax = "proto3";
 
 package jober;
 
-option go_package = "./proto";
+option go_package = "github.com/AhmedAshraf780/jober/proto;proto";
 
 service Jober {
-	rpc Connect(stream WorkerMessage) returns (stream ServerMessage);
+    rpc Connect(stream WorkerMessage) returns (stream ServerMessage);
 }
+
 
 message WorkerMessage {
     oneof message {
-        Register register = 1;
+        Register  register  = 1;
         Heartbeat heartbeat = 2;
-        Ack ack = 3;
-        Complete complete = 4;
-        Fail fail = 5;
+        Ack       ack       = 3;
+        Complete  complete  = 4;
+        Fail      fail      = 5;
+        Reject    reject    = 6;
     }
 }
 
 message Register {
-    string worker_id = 1;
-    repeated string queues = 2;
-    uint32 concurrency = 3;
+    string          worker_id   = 1;
+    repeated string queues      = 2;
+    uint32          concurrency = 3;
+}
+
+message Registered {
+    string          worker_id                  = 1;
+    repeated string accepted_queues            = 2;
+    uint32          concurrency                = 3;
+    uint32          lease_ttl_seconds          = 4;
+    uint32          heartbeat_interval_seconds = 5;
 }
 
 message Heartbeat {
-    string worker_id = 1;
+    string worker_id  = 1;
+    uint32 free_slots = 2; 
 }
 
 message Ack {
-    string job_id = 1;
+    string job_id   = 1;
+    string lease_id = 2;
 }
 
 message Complete {
-    string job_id = 1;
+    string job_id   = 1;
+    string lease_id = 2;
 }
 
 message Fail {
-    string job_id = 1;
-    string error = 2;
-    bool retryable = 3;
+    string job_id    = 1;
+    string error     = 2;
+    bool   retryable = 3;
+    string lease_id  = 4;
 }
+
+// Worker refuses a job outright: unknown type, payload too large, etc.
+message Reject {
+    string job_id   = 1;
+    string lease_id = 2;
+    string reason   = 3;
+}
+
+// ---------------- server -> worker ----------------
 
 message ServerMessage {
     oneof message {
-        Job job = 1;
-        Cancel cancel = 2;
-        Shutdown shutdown = 3;
+        Job        job        = 1;
+        Cancel     cancel     = 2;
+        Shutdown   shutdown   = 3;
+        Registered registered = 4;
     }
 }
 
 message Job {
-    string job_id = 1;
-    string type = 2;
-    string queue = 3;
-    bytes payload = 4;
-    uint32 attempts = 5;
+    string job_id    = 1;
+    string type      = 2;
+    string queue     = 3;
+    bytes  payload   = 4;
+    uint32 attempts  = 5;
+    string lease_id  = 6; 
 }
 
 message Cancel {
