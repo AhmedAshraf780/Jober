@@ -1,0 +1,67 @@
+syntax = "proto3";
+
+package jober;
+
+option go_package = "./proto";
+
+service Jober {
+	rpc Connect(stream WorkerMessage) returns (stream ServerMessage);
+}
+
+message WorkerMessage {
+    oneof message {
+        Register register = 1;
+        Heartbeat heartbeat = 2;
+        Ack ack = 3;
+        Complete complete = 4;
+        Fail fail = 5;
+    }
+}
+
+message Register {
+    string worker_id = 1;
+    repeated string queues = 2;
+    uint32 concurrency = 3;
+}
+
+message Heartbeat {
+    string worker_id = 1;
+}
+
+message Ack {
+    string job_id = 1;
+}
+
+message Complete {
+    string job_id = 1;
+}
+
+message Fail {
+    string job_id = 1;
+    string error = 2;
+    bool retryable = 3;
+}
+
+message ServerMessage {
+    oneof message {
+        Job job = 1;
+        Cancel cancel = 2;
+        Shutdown shutdown = 3;
+    }
+}
+
+message Job {
+    string job_id = 1;
+    string type = 2;
+    string queue = 3;
+    bytes payload = 4;
+    uint32 attempts = 5;
+}
+
+message Cancel {
+    string job_id = 1;
+}
+
+message Shutdown {
+    string reason = 1;
+}
