@@ -22,12 +22,13 @@ func main() {
 	defer stop()
 	qm := queuemanager.New(ctx)
 	wm := workermanager.New(ctx)
+	hb := handlers.NewHeartBeatHandler(wm)
 
 	hs := httpServer.NewHttpServer(qm, 3000, "localhost")
-	gs := grpc.NewGrpcServer(wm, qm, ":8000")
+	gs := grpc.NewGrpcServer(wm, qm, hb, ":8000")
 
 	var wg sync.WaitGroup
-	wg.Add(3)
+	wg.Add(4)
 
 	// Both servers report a fatal startup error here so main can exit instead of
 	// sitting on <-ctx.Done() while nothing is actually listening.
@@ -52,6 +53,7 @@ func main() {
 	// create job dispatcher
 	jd := handlers.NewJobDispatcher(qm, wm)
 	go jd.DispatchJobs(ctx, &wg)
+	go hb.Beating(ctx, &wg)
 
 	select {
 	case <-ctx.Done():

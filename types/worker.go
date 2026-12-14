@@ -3,6 +3,7 @@ package types
 import (
 	"errors"
 	"sync"
+	"time"
 
 	"github.com/AhmedAshraf780/jober/proto"
 )
@@ -23,6 +24,8 @@ type Worker struct {
 	Concurrency int
 	Status      WorkerStatus
 
+	LastHeartBeat time.Time
+
 	Outbox chan *proto.ServerMessage
 
 	done      chan struct{}
@@ -34,12 +37,13 @@ func NewWorker(id string, queues []string, concurrency int) *Worker {
 		concurrency = 1
 	}
 	return &Worker{
-		Worker_Id:   id,
-		Queues:      queues,
-		Concurrency: concurrency,
-		Status:      WorkerStatusActive,
-		Outbox:      make(chan *proto.ServerMessage, concurrency+8),
-		done:        make(chan struct{}),
+		Worker_Id:     id,
+		Queues:        queues,
+		Concurrency:   concurrency,
+		Status:        WorkerStatusActive,
+		LastHeartBeat: time.Now(),
+		Outbox:        make(chan *proto.ServerMessage, concurrency+8),
+		done:          make(chan struct{}),
 	}
 }
 

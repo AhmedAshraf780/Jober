@@ -1,6 +1,9 @@
 package types
 
-import "time"
+import (
+	"encoding/json"
+	"time"
+)
 
 type JobStatus string
 
@@ -34,9 +37,9 @@ type Entry struct {
 }
 
 type CreateJobRequest struct {
-	Type       string `json:"type"`
-	Job_Id     string `json:"job_id"`
-	Payload    []byte `json:"payload"`
-	Queue      string `json:"queue"`
-	MaxAttemps int    `json:"max_attempts"`
+	Type        string          `json:"type"`
+	Job_Id      string          `json:"job_id"`
+	Payload     json.RawMessage `json:"payload"`
+	Queue       string          `json:"queue"`
+	MaxAttempts int             `json:"max_attempts"`
 }

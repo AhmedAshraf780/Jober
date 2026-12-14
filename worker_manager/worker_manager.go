@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"sync"
+	"time"
 
 	"github.com/AhmedAshraf780/jober/types"
 )
@@ -15,7 +16,7 @@ var (
 )
 
 type Manager struct {
-	mu       sync.Mutex
+	mu       sync.RWMutex
 	workers  map[string]*types.Worker
 	inFlight map[string]int
 	wake     chan struct{}
@@ -28,6 +29,7 @@ func New(ctx context.Context) *Manager {
 	ctx, cancel := context.WithCancel(ctx)
 	return &Manager{
 		ctx:      ctx,
+		mu:       sync.RWMutex{},
 		cancel:   cancel,
 		workers:  make(map[string]*types.Worker, 8),
 		inFlight: make(map[string]int, 8),
@@ -162,6 +164,62 @@ func servesAny(workerQueues, wanted []string) bool {
 		}
 	}
 	return false
+}
+
+func (m *Manager) GetWorker(worker_id string) *types.Worker {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+
+	w, ok := m.workers[worker_id]
+	if !ok {
+		return nil
+	}
+
+	return w
+}
+
+func (m *Manager) GetAllActiveWorkers() []*types.Worker {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	workers := make([]*types.Worker, 0, len(m.workers))
+
+	for _, w := range m.workers {
+		if w.Status == types.WorkerStatusDisconnected {
+			continue
+		}
+		workers = append(workers, w)
+	}
+
+	return workers
+}
+
+func (m *Manager) MarkHeartBeat(worker_id string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	w, ok := m.workers[worker_id]
+
+	if !ok {
+		return ErrNoWorker
+	}
+
+	w.Status = types.WorkerStatusActive
+	w.LastHeartBeat = time.Now()
+	return nil
+}
+
+func (m *Manager) MarkTimedoutWorkers(now time.Time, timeout time.Duration) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	for _, worker := range m.workers {
+		if worker.Status == types.WorkerStatusDisconnected {
+			continue
+		}
+		if now.Sub(worker.LastHeartBeat) >= timeout {
+			worker.Status = types.WorkerStatusActive
+		}
+	}
 }
 
 func (m *Manager) Shutdown(_ context.Context) error {

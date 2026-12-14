@@ -56,14 +56,12 @@ message Fail {
     string lease_id  = 4;
 }
 
-// Worker refuses a job outright: unknown type, payload too large, etc.
 message Reject {
     string job_id   = 1;
     string lease_id = 2;
     string reason   = 3;
 }
 
-// ---------------- server -> worker ----------------
 
 message ServerMessage {
     oneof message {

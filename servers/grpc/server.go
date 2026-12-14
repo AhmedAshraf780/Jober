@@ -10,6 +10,7 @@ import (
 
 	"google.golang.org/grpc"
 
+	"github.com/AhmedAshraf780/jober/handlers"
 	"github.com/AhmedAshraf780/jober/proto"
 	queuemanager "github.com/AhmedAshraf780/jober/queue_manager"
 	"github.com/AhmedAshraf780/jober/types"
@@ -27,14 +28,16 @@ type GrpcServer struct {
 	Addr   string
 	wm     *workermanager.Manager
 	qm     *queuemanager.Manager
+	hb     *handlers.HeartBeatHandler
 }
 
-func NewGrpcServer(wm *workermanager.Manager, qm *queuemanager.Manager, addr string) *GrpcServer {
+func NewGrpcServer(wm *workermanager.Manager, qm *queuemanager.Manager, hb *handlers.HeartBeatHandler, addr string) *GrpcServer {
 	s := &GrpcServer{
 		server: grpc.NewServer(),
 		Addr:   addr,
 		wm:     wm,
 		qm:     qm,
+		hb:     hb,
 	}
 	proto.RegisterJoberServer(s.server, s)
 	return s
@@ -139,7 +142,10 @@ func (s *GrpcServer) Connect(stream grpc.BidiStreamingServer[proto.WorkerMessage
 			s.wm.Release(w.Worker_Id)
 
 		case *proto.WorkerMessage_Heartbeat:
-			// liveness only for now; free_slots could reconcile inFlight here
+			if err := s.hb.ReceiveHeartBeat(w.Worker_Id); err != nil {
+				log.Printf("HeartBeat error %v", err)
+				continue
+			}
 		}
 	}
 }

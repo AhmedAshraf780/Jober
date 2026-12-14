@@ -426,6 +426,11 @@ func newLeaseID() string {
 	return hex.EncodeToString(b[:])
 }
 
+func (m *Manager) MarkHeartBeat(worker_id string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+}
+
 // backoff returns how long a job should wait before its next attempt.
 // Attempt 1 waits defaultBackoff, attempt 2 waits 2x, and so on, capped at
 // maxBackoff. The attempt counter is 1-based (GetNextEntryForWorker increments
